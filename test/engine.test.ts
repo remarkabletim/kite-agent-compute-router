@@ -3,6 +3,15 @@ import { AgentComputeRouter } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for the Kite compute router.
+ *
+ * Covers three flows:
+ * 1. Unverified operation submission returns a PENDING record with an `op_` id.
+ * 2. x402 receipt generation and verification against a payment requirement.
+ * 3. Verified operation submission transitions the record to VERIFIED and
+ *    updates aggregate router statistics.
+ */
 function runTests() {
   console.log("Running test suite for kite-agent-compute-router...");
 
@@ -18,11 +27,14 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // Submitting without a receipt should queue the operation as PENDING.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // A receipt generated for the configured payer must verify against the
+  // original payment requirement.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,6 +52,8 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Supplying a valid receipt should mark the operation as VERIFIED and be
+  // reflected in the router's aggregate stats.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
