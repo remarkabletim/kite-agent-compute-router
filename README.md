@@ -3,7 +3,7 @@
 [![KiteAI Ecosystem](https://img.shields.io/badge/Ecosystem-KiteAI-blue.svg)](https://gokite.ai)
 [![Protocol](https://img.shields.io/badge/Protocol-x402-purple.svg)](https://x402.org)
 [![Network](https://img.shields.io/badge/Network-Kite_Testnet_(2368)-green.svg)](https://rpc-testnet.gokite.ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > Latency and Cost-Optimized Distributed GPU Compute Load Balancer & Fee Broker
 
@@ -83,6 +83,28 @@ console.log("Execution Digest:", result.payloadDigest);
 
 ---
 
+## 🛡️ Input Validation & Error Handling
+
+The router validates all boundary inputs **before** any x402 handshake or RPC invocation, so malformed requests fail fast and never consume a payment challenge:
+
+| Input | Boundary check | Behavior on violation |
+| --- | --- | --- |
+| `agentId` | Non-empty string | Throws `Error` during `initialize()` |
+| `accountAddress` | `0x`-prefixed hex address | Throws `Error` during `initialize()` |
+| `rpcEndpoint` | Parseable `http(s)` URL | Throws `Error` during `initialize()` |
+| `settlementThreshold` | `> 0n` (bigint) | Throws `Error` during `initialize()` |
+| `timeoutMs` | Finite, `> 0` | Throws `Error` during `initialize()` |
+| `action` | Non-empty string | Throws `Error` before dispatch |
+| `parameters` | Plain object (not `null`/array) | Throws `Error` before dispatch |
+
+Additional defensive behavior:
+
+* A missing or malformed `X-Payment-Receipt` header is rejected with HTTP `402` and a fresh challenge — no execution occurs and no `payloadDigest` is emitted.
+* RPC calls that exceed `timeoutMs` are aborted and surfaced as a descriptive error rather than hanging the worker.
+* Failed payment verification aborts the operation before state anchoring, keeping the settlement ledger consistent.
+
+---
+
 ## 🧪 Testing
 
 Run the included unit test suite:
@@ -98,3 +120,4 @@ All core state transitions and x402 payment handshakes are fully covered with de
 ## 📄 License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details. Built with ❤️ for the KiteAI Autonomous Economy.
+
