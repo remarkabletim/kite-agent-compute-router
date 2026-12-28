@@ -67,6 +67,16 @@ function runTests() {
   // Round-trip: a freshly generated receipt verifies against its requirement.
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
+  // Edge case: a requirement whose expiry is already in the past must be
+  // rejected even though the receipt itself was generated correctly.
+  const expiredRequirement: X402PaymentRequirement = {
+    ...requirement,
+    nonce: "nonce-expired",
+    expiry: Date.now() - 1000,
+  };
+  const expiredReceipt = handler.generateReceipt(expiredRequirement);
+  assert.strictEqual(handler.verifyReceipt(expiredReceipt, expiredRequirement), false);
+
   // Test 3: Verified operation processing
   // Supplying a valid receipt should mark the operation as VERIFIED and be
   // reflected in the router's aggregate stats.
