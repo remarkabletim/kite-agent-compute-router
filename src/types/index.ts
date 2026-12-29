@@ -87,3 +87,46 @@ export interface ExecutionRecord {
   /** Payment receipt, present once the execution has been verified. */
   receipt?: X402Receipt;
 }
+
+/**
+ * Compile-time assertions guarding the public type contract.
+ *
+ * These helpers emit no runtime code; they only fail type-checking if the
+ * interfaces above drift from the invariants the router relies on.
+ */
+type AssertTrue<T extends true> = T;
+type AssertFalse<T extends false> = T;
+type IsExact<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+
+/** `ExecutionRecord.status` must remain a closed union of the three lifecycle states. */
+export type _ExecutionStatusIsClosedUnion = AssertTrue<
+  IsExact<ExecutionRecord["status"], "PENDING" | "VERIFIED" | "FAILED">
+>;
+
+/** A receipt is only attached once verification succeeds, so it must stay optional. */
+export type _ReceiptIsOptional = AssertTrue<
+  IsExact<ExecutionRecord["receipt"], X402Receipt | undefined>
+>;
+
+/** Monetary amounts must never degrade to `number` and lose precision. */
+export type _AmountsAreBigInt = AssertTrue<
+  IsExact<X402PaymentRequirement["amount"], bigint> &
+    IsExact<X402Receipt["amount"], bigint> &
+    IsExact<AgentConfig["settlementThreshold"], bigint>
+>;
+
+/** The x402 scheme identifier is fixed by the protocol. */
+export type _SchemeIsX402 = AssertTrue<
+  IsExact<X402PaymentRequirement["scheme"], "x402">
+>;
+
+/** `blockNumber` is only known after on-chain settlement, so it must stay optional. */
+export type _BlockNumberIsOptional = AssertTrue<
+  IsExact<X402Receipt["blockNumber"], number | undefined>
+>;
+
+/** Sanity check that the assertion helpers are wired up correctly. */
+export type _AssertFalseWorks = AssertFalse<IsExact<"a", "b">>;
