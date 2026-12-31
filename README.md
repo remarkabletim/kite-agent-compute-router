@@ -97,6 +97,8 @@ The router validates all boundary inputs **before** any x402 handshake or RPC in
 | `action` | Non-empty string | Throws `Error` before dispatch |
 | `parameters` | Plain object (not `null`/array) | Throws `Error` before dispatch |
 
+All validation failures are plain `Error` instances whose `message` names the offending field, so callers and tests can match on it directly (for example, `accountAddress` must be a `0x`-prefixed hex address).
+
 Additional defensive behavior:
 
 * A missing or malformed `X-Payment-Receipt` header is rejected with HTTP `402` and a fresh challenge — no execution occurs and no `payloadDigest` is emitted.
@@ -120,4 +122,3 @@ All core state transitions and x402 payment handshakes are fully covered with de
 ## 📄 License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details. Built with ❤️ for the KiteAI Autonomous Economy.
-
