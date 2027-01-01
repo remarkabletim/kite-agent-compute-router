@@ -99,6 +99,13 @@ The router validates all boundary inputs **before** any x402 handshake or RPC in
 
 All validation failures are plain `Error` instances whose `message` names the offending field, so callers and tests can match on it directly (for example, `accountAddress` must be a `0x`-prefixed hex address).
 
+Edge cases worth asserting in `test/engine.test.ts`:
+
+* `agentId` containing only whitespace is rejected, not treated as a valid non-empty string.
+* `parameters` passed as an array (`[]`) is rejected even though `typeof [] === "object"`.
+* `timeoutMs` of `0`, `-1`, and `NaN` all fail the finite/`> 0` check.
+* `settlementThreshold` of `0n` is rejected, while `1n` is accepted.
+
 Additional defensive behavior:
 
 * A missing or malformed `X-Payment-Receipt` header is rejected with HTTP `402` and a fresh challenge — no execution occurs and no `payloadDigest` is emitted.
